@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fliegerlager Einteilung</title>
+<meta name="claude:search" content="Planungstafel für ein Segelfluglager: Piloten werden per Drag and Drop tageweise den Segelflugzeugen zugeteilt. Links die Pilotenliste nach Erfahrung, rechts die Flugzeuge als Karten mit Sitzplätzen, oben eine Tagesleiste und unten eine Übersicht Pilot mal Tag. Ähnlich einer Einsatz- oder Dienstplantafel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday tool for a club camp, clear and calm
+   IDEA the ops board at the launch point: flight strips per day, glider tags with seats
+   PICTURE the board itself: aircraft tags filled with pilot chips, sky band with day strip on top
+   COLOUR sky blue band, white ground, ink navy, signal orange for warnings and less experienced pilots
+   TYPE Barlow Semi Condensed (aviation signage) + Barlow
+   LAYOUT laptop: pool left sticky, aircraft grid right, overview below; phone: days, pool, aircraft stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0f2236,#e6eef6);--sky:light-dark(#3d9be0,#123a5c);--sky2:light-dark(#8cc8f2,#1b5584);--card:light-dark(#f3f8fc,#132233);--line:light-dark(#c9dbea,#294059);--mut:light-dark(#4f6378,#9fb3c7);--or:light-dark(#e85d0c,#ff8a3d);--orbg:light-dark(#fff1e7,#3a2414);--chip:light-dark(#0f2236,#dfeaf5);--chipink:light-dark(#ffffff,#0b1622);--ok:light-dark(#1d7a46,#5fd393)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button,input{font:inherit;color:inherit}
+.band{padding:22px max(4vw,16px)}
+.top{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff;position:relative;overflow:hidden}
+.top h1{font-size:clamp(32px,5vw,46px);color:#fff;position:relative}
+.top p{margin:4px 0 14px;max-width:60ch;position:relative;color:#f2f8fd}
+.glider{position:absolute;right:max(4vw,16px);top:14px;width:min(46vw,420px);opacity:.9;pointer-events:none}
+.cfg{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;position:relative}
+.cfg label{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:#f2f8fd}
+.cfg input{font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #ffffff88;background:#ffffff26;color:#fff;min-height:44px}
+.cfg input[type=number]{width:6em}
+.days{display:flex;gap:6px;overflow-x:auto;margin-top:16px;padding-bottom:4px;position:relative;scrollbar-width:thin}
+.day{flex:none;border:0;border-radius:10px 10px 0 0;padding:8px 14px 10px;background:#ffffff30;color:#fff;cursor:pointer;min-height:44px;text-align:left;line-height:1.15}
+.day b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:18px}
+.day small{font-size:13px;opacity:.9}
+.day[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;padding-bottom:6px}
+.bar h2{font-size:28px;margin-right:auto}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:22px;padding-top:6px}
+.pool{position:sticky;top:12px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:calc(100vh - 24px);overflow:auto}
+.pool h3{font-size:19px;margin:6px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.pool h3 span{font:500 13px Barlow,sans-serif;color:var(--mut)}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--chip);background:var(--chip);color:var(--chipink);border-radius:999px;padding:6px 12px;min-height:40px;cursor:grab;font-weight:600;font-size:15px;user-select:none;touch-action:manipulation}
+.chip.new{background:var(--bg);color:var(--ink);border-color:var(--or)}
+.chip.new::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
+.chip small{font-weight:500;font-size:13px;opacity:.8}
+.chip.used{opacity:.45}
+.chip.sel{outline:3px solid var(--or);outline-offset:2px;opacity:1}
+.chip.drag{opacity:.3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:14px;align-content:start}
+.grp{grid-column:1/-1;font:700 20px "Barlow Semi Condensed",sans-serif;margin-top:4px;display:flex;gap:10px;align-items:baseline}
+.grp span{font:500 13px Barlow,sans-serif;color:var(--mut)}
+.ac{border:1px solid var(--line);border-radius:14px;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+.ac header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--ink);color:var(--bg)}
+.ac h3{font-size:22px}
+.seats{display:flex;gap:4px}
+.seats i{width:14px;height:14px;border-radius:4px;border:2px solid var(--bg);opacity:.6}
+.seats i.f{background:var(--bg);opacity:1}
+.drop{flex:1;min-height:96px;padding:12px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;transition:background .15s}
+.drop.over,.pool.over{background:color-mix(in srgb,var(--sky) 22%,transparent)}
+.drop .empty{color:var(--mut);font-size:14px;align-self:center;margin:auto}
+.slot{display:inline-flex;align-items:center;gap:4px}
+.slot .role{font-size:12px;color:var(--mut);width:100%}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;width:32px;height:40px;font-size:18px;border-radius:6px}
+.x:hover{color:var(--or)}
+.warn{margin:0;padding:8px 14px;background:var(--orbg);color:var(--or);font-size:14px;font-weight:600;border-top:1px solid var(--line)}
+.note{margin:0;padding:6px 14px 10px;font-size:13px;color:var(--mut)}
+.sec{padding-top:34px}
+.sec h2{font-size:28px;margin-bottom:4px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+thead th{background:var(--card);font-weight:600}
+thead th button{border:0;background:none;cursor:pointer;font-weight:600;padding:0;min-height:32px}
+thead th.cur{background:var(--sky);color:#fff}
+thead th.cur button{color:#fff}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.free{color:var(--mut)}
+tr.new td:first-child::after{content:" ●";color:var(--or)}
+td.bad{color:var(--or);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+textarea{width:100%;min-height:200px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+footer{padding-bottom:40px;color:var(--mut);font-size:13px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.pool{position:static;max-height:none}.glider{opacity:.35}.bar h2{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <svg class="glider" viewBox="0 0 420 90" aria-hidden="true"><path d="M8 40 C120 34 300 34 412 40 L412 44 C300 46 230 47 214 48 L208 62 L202 48 C190 47 120 46 8 44Z" fill="#fff"/><path d="M196 46 C180 44 170 50 166 58 L150 72 L160 74 L178 62 C200 60 240 57 270 55 L272 50Z" fill="#ffffffcc"/><path d="M262 40 L282 22 L290 22 L282 50Z" fill="#fff"/><rect x="398" y="39" width="14" height="5" fill="#ff6a13"/><rect x="8" y="39" width="14" height="5" fill="#ff6a13"/></svg>
+  <h1>Fliegerlager Einteilung</h1>
+  <p>Piloten auf die Flugzeuge ziehen, Tag für Tag. Auf dem Handy: Pilot antippen, dann Flugzeug antippen.</p>
+  <div class="cfg">
+    <label for="start">Erster Tag<input type="date" id="start"></label>
+    <label for="ndays">Anzahl Tage<input type="number" id="ndays" min="1" max="21"></label>
+  </div>
+  <div class="days" id="days" role="tablist" aria-label="Tage"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="bar">
+    <h2 id="dayTitle">Tag</h2>
+    <button class="btn" id="undo" type="button">Rückgängig</button>
+    <button class="btn" id="prev" type="button">Vortag übernehmen</button>
+    <button class="btn" id="std" type="button">Standard-Besetzung</button>
+    <button class="btn" id="clear" type="button">Tag leeren</button>
+  </div>
+  <div class="main">
+    <aside class="pool" id="pool" data-drop="pool">
+      <h3>Erfahrene Piloten <span id="cExp"></span></h3>
+      <div class="list" id="lExp"></div>
+      <h3>Noch wenig Erfahrung <span id="cNew"></span></h3>
+      <div class="list" id="lNew"></div>
+      <p class="hint">Blass = heute schon eingeteilt. Hierher ziehen nimmt einen Piloten vom Flugzeug.</p>
+    </aside>
+    <div class="grid" id="fleet"></div>
+  </div>
+</section>
+
+<section class="band sec">
+  <h2>Übersicht aller Tage</h2>
+  <p class="hint">Wer fliegt wann welches Flugzeug. Auf einen Tag klicken, um ihn zu bearbeiten.</p>
+  <div class="scroll"><table id="ov"></table></div>
+  <div class="legend"><span><b style="color:var(--or)">●</b> noch wenig Erfahrung</span><span>– = nicht eingeteilt</span></div>
+</section>
+
+<section class="band sec">
+  <h2>Plan als Text</h2>
+  <p class="hint">Zum Einfügen in WhatsApp oder E-Mail.</p>
+  <div class="bar"><button class="btn" id="copy" type="button">Ganzen Plan kopieren</button><button class="btn" id="copyDay" type="button">Nur diesen Tag kopieren</button><button class="btn" id="reset" type="button">Alles zurücksetzen</button></div>
+  <textarea id="txt" readonly aria-label="Plan als Text"></textarea>
+</section>
+<footer class="band">Die Einteilung wird nur in diesem Browser gespeichert.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const PILOTS = [
+  ['rudi','Rudi',1],['mo','Mo',1],['floe','Flo E',1],['papa','Papa',1],['guenther','Günther',1],
+  ['vinc','Vinc',1],['stephan','Stephan',1],['alfred','Alfred',1],['klaus','Klaus',1,'1 Tag'],['jakob','Jakob',1],
+  ['flof','Flo F',0],['katja','Katja',0],['fabian','Fabian Datzberger',0],['christian','Christian Synek',0],
+  ['michaelg','Michael Göweil',0],['tobias','Tobias Hinterkörner',0],['thomas','Thomas Hinterkörner',0],
+  ['max','Max Gründsteidl',0],['klausl','Klaus Leibetseder',0],['michaelm','Micheal Mair',0]
+].map(([id,name,exp,tag]) => ({id,name,exp:!!exp,tag}));
+const P = Object.fromEntries(PILOTS.map(p => [p.id,p]));
+
+const FLEET = [
+  {id:'duo',name:'Duo Discus',seats:2,grp:'Verein',std:[]},
+  {id:'dg300',name:'DG 300',seats:1,grp:'Verein',std:['mo']},
+  {id:'junior',name:'Junior',seats:1,grp:'Verein',std:[]},
+  {id:'perkoz',name:'Perkoz',seats:2,grp:'Verein',std:['floe','guenther']},
+  {id:'js3',name:'JS3',seats:1,grp:'Privat',std:['rudi','stephan']},
+  {id:'pik',name:'PIK',seats:1,grp:'Privat',std:['vinc','klaus']},
+  {id:'discus',name:'Discus',seats:1,grp:'Privat',std:['jakob']},
+  {id:'nimbus',name:'Nimbus',seats:2,grp:'Privat',std:['papa','flof']}
+];
+const A = Object.fromEntries(FLEET.map(a => [a.id,a]));
+const KEY = 'fliegerlager-einteilung-v1';
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const today = () => {const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const stdDay = () => Object.fromEntries(FLEET.map(a => [a.id,[...a.std]]));
+
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+if (!S || !S.plan) S = {start:today(), n:7, day:0, plan:{}};
+let hist = [], sel = null;
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const snap = () => { hist.push(JSON.stringify(S.plan)); if (hist.length > 60) hist.shift(); };
+const dayPlan = i => { if (!S.plan[i]) S.plan[i] = stdDay(); for (const a of FLEET) S.plan[i][a.id] ||= []; return S.plan[i]; };
+const dateOf = i => { const [y,m,d] = S.start.split('-').map(Number); return new Date(y, m-1, d+i); };
+const fmt = (i, long) => { const d = dateOf(i); return (long ? ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][d.getDay()] : WD[d.getDay()]) + ' ' + d.getDate() + '.' + (d.getMonth()+1) + '.'; };
+const whereOn = (i, pid) => FLEET.find(a => dayPlan(i)[a.id].includes(pid));
+const daysFlown = pid => { let c = 0; for (let i = 0; i < S.n; i++) if (whereOn(i,pid)) c++; return c; };
+
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+
+function assign(pid, target){
+  if (!P[pid]) return;
+  snap();
+  const dp = dayPlan(S.day);
+  for (const a of FLEET) dp[a.id] = dp[a.id].filter(x => x !== pid);
+  if (target !== 'pool' && A[target]) dp[target].push(pid);
+  sel = null; save(); render();
+}
+
+function chip(p, extra){
+  const cls = 'chip' + (p.exp ? '' : ' new') + (sel === p.id ? ' sel' : '') + (extra || '');
+  return `<button type="button" class="${cls}" draggable="true" data-p="${p.id}" aria-pressed="${sel===p.id}">${esc(p.name)}${p.tag ? ` <small>${esc(p.tag)}</small>` : ''}</button>`;
+}
+
+function warnings(a, ids){
+  const w = [], ps = ids.map(id => P[id]);
+  if (a.seats === 2 && ps.length && !ps.some(p => p.exp)) w.push('Kein erfahrener Pilot an Bord');
+  if (a.seats === 2 && ps.length % 2 === 1 && ps.length > 0) w.push('Ein Sitz noch frei');
+  if (a.seats === 1 && ps.length > 3) w.push(ps.length + ' Piloten auf einem Sitz');
+  return w;
+}
+
+function renderDays(){
+  $('days').innerHTML = Array.from({length:S.n}, (_, i) => {
+    const cnt = FLEET.reduce((s,a) => s + dayPlan(i)[a.id].length, 0);
+    return `<button type="button" class="day" role="tab" data-d="${i}" aria-selected="${i===S.day}"><b>Tag ${i+1}</b><small>${fmt(i)} · ${cnt} eingeteilt</small></button>`;
+  }).join('');
+}
+
+function renderPool(){
+  const used = new Set(FLEET.flatMap(a => dayPlan(S.day)[a.id]));
+  for (const [el, cnt, exp] of [['lExp','cExp',true],['lNew','cNew',false]]) {
+    const list = PILOTS.filter(p => p.exp === exp);
+    $(el).innerHTML = list.map(p => chip(p, used.has(p.id) ? ' used' : '')).join('');
+    $(cnt).textContent = list.filter(p => !used.has(p.id)).length + ' frei';
+  }
+}
+
+function renderFleet(){
+  const dp = dayPlan(S.day);
+  let html = '', grp = '';
+  for (const a of FLEET) {
+    if (a.grp !== grp) { grp = a.grp; html += `<div class="grp">${grp === 'Verein' ? 'Vereinsflugzeuge' : 'Privatflugzeuge'} <span>${FLEET.filter(f => f.grp === grp).length} Flugzeuge</span></div>`; }
+    const ids = dp[a.id], w = warnings(a, ids);
+    const seats = Array.from({length:a.seats}, (_, k) => `<i class="${k < Math.min(ids.length, a.seats) ? 'f' : ''}"></i>`).join('');
+    const body = ids.length ? ids.map(id => `<span class="slot">${chip(P[id])}<button type="button" class="x" data-rm="${id}" aria-label="${esc(P[id].name)} entfernen">×</button></span>`).join('') : `<span class="empty">Pilot hierher ziehen</span>`;
+    const note = a.seats === 2 ? 'Doppelsitzer · Pilot und Besatzung' : (ids.length > 1 ? 'Einsitzer · Piloten wechseln sich ab' : 'Einsitzer');
+    html += `<article class="ac"><header><h3>${esc(a.name)}</h3><span class="seats" title="${a.seats} Sitz${a.seats>1?'e':''}">${seats}</span></header>
+      <div class="drop" data-drop="${a.id}">${body}</div><p class="note">${note}</p>${w.map(t => `<p class="warn">${esc(t)}</p>`).join('')}</article>`;
+  }
+  $('fleet').innerHTML = html;
+}
+
+function renderOverview(){
+  const head = `<thead><tr><th>Pilot</th>${Array.from({length:S.n},(_,i)=>`<th class="${i===S.day?'cur':''}"><button type="button" data-d="${i}">${fmt(i)}</button></th>`).join('')}<th>Tage</th></tr></thead>`;
+  const rows = PILOTS.map(p => {
+    const c = daysFlown(p.id), bad = p.tag === '1 Tag' && c > 1;
+    const cells = Array.from({length:S.n}, (_, i) => { const a = whereOn(i, p.id); return a ? `<td>${esc(a.name)}</td>` : `<td class="free">–</td>`; }).join('');
+    return `<tr class="${p.exp?'':'new'}"><td>${esc(p.name)}${p.tag?` (${esc(p.tag)})`:''}</td>${cells}<td class="n${bad?' bad':''}">${c}${bad?' !':''}</td></tr>`;
+  }).join('');
+  $('ov').innerHTML = head + '<tbody>' + rows + '</tbody>';
+}
+
+function dayText(i){
+  const dp = dayPlan(i);
+  return `${fmt(i,true)} (Tag ${i+1})\n` + FLEET.map(a => `  ${a.name}: ${dp[a.id].length ? dp[a.id].map(id => P[id].name).join(' / ') : '—'}`).join('\n');
+}
+const allText = () => 'Fliegerlager Einteilung\n\n' + Array.from({length:S.n}, (_, i) => dayText(i)).join('\n\n');
+
+function render(){
+  if (S.day >= S.n) S.day = S.n - 1;
+  $('start').value = S.start; $('ndays').value = S.n;
+  $('dayTitle').textContent = `Tag ${S.day+1} · ${fmt(S.day,true)}`;
+  $('undo').disabled = !hist.length; $('prev').disabled = S.day === 0;
+  renderDays(); renderPool(); renderFleet(); renderOverview();
+  $('txt').value = allText();
+}
+
+/* Drag and drop */
+let dragId = null;
+document.addEventListener('dragstart', e => {
+  const c = e.target.closest?.('.chip'); if (!c) return;
+  dragId = c.dataset.p; e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move';
+  requestAnimationFrame(() => c.classList.add('drag'));
+});
+document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.drag,.over').forEach(el => el.classList.remove('drag','over')); });
+document.addEventListener('dragover', e => {
+  const z = e.target.closest?.('[data-drop]'); if (!z || !dragId) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.over').forEach(el => el !== z && el.classList.remove('over'));
+  z.classList.add('over');
+});
+document.addEventListener('dragleave', e => { const z = e.target.closest?.('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const z = e.target.closest?.('[data-drop]'); if (!z) return;
+  e.preventDefault(); const pid = e.dataTransfer.getData('text/plain') || dragId;
+  z.classList.remove('over'); assign(pid, z.dataset.drop);
+});
+
+/* Tippen: Pilot wählen, dann Ziel */
+document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if (rm) { assign(rm.dataset.rm, 'pool'); return; }
+  const d = e.target.closest('[data-d]'); if (d) { S.day = +d.dataset.d; sel = null; save(); render(); return; }
+  const c = e.target.closest('.chip');
+  if (c) { sel = sel === c.dataset.p ? null : c.dataset.p; render(); return; }
+  const z = e.target.closest('[data-drop]');
+  if (z && sel) assign(sel, z.dataset.drop);
+});
+
+$('undo').onclick = () => { if (!hist.length) return; S.plan = JSON.parse(hist.pop()); save(); render(); toast('Rückgängig gemacht'); };
+$('prev').onclick = () => { snap(); S.plan[S.day] = JSON.parse(JSON.stringify(dayPlan(S.day-1))); save(); render(); toast('Vortag übernommen'); };
+$('std').onclick = () => { snap(); S.plan[S.day] = stdDay(); save(); render(); toast('Standard-Besetzung geladen'); };
+$('clear').onclick = () => { snap(); S.plan[S.day] = Object.fromEntries(FLEET.map(a => [a.id,[]])); save(); render(); toast('Tag geleert'); };
+$('reset').onclick = () => { snap(); S.plan = {}; save(); render(); toast('Alle Tage auf Standard gesetzt (Rückgängig möglich)'); };
+$('start').onchange = e => { if (e.target.value) { S.start = e.target.value; save(); render(); } };
+$('ndays').onchange = e => { const n = Math.max(1, Math.min(21, parseInt(e.target.value) || 1)); S.n = n; save(); render(); };
+const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Kopiert'); } catch(err) { $('txt').value = t; $('txt').select(); toast('Text markiert, mit Strg/Cmd+C kopieren'); } };
+$('copy').onclick = () => copy(allText());
+$('copyDay').onclick = () => copy(dayText(S.day));
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.target.matches('input,textarea')) { e.preventDefault(); $('undo').click(); }
+  if (e.key === 'Escape' && sel) { sel = null; render(); }
+});
+
+render();
+}
+</script>
+</body>
+</html>
